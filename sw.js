@@ -1,6 +1,6 @@
 const root = new URL("./", self.location.href);
 const cachePrefix = `nextmove:${root.pathname}:`;
-const cacheName = `${cachePrefix}v1`;
+const cacheName = `${cachePrefix}v2`;
 const index = new URL("index.html", root);
 const assets = [
   root.href,

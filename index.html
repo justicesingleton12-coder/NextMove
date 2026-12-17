@@ -103,6 +103,7 @@ SOFTWARE.
     #next-move-practice-123 .nm-state{position:absolute;top:9px;left:9px;margin:0;padding:4px 9px;border-radius:20px;background:#132834;color:#fff;font-size:14px;font-weight:650;letter-spacing:.02em}
     #next-move-practice-123 figcaption{padding:12px 14px 13px;min-height:58px}
     #next-move-practice-123 .nm-playback{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 13px}
+    #next-move-practice-123 figcaption[hidden] + .nm-playback{padding-top:13px}
     #next-move-practice-123 .nm-panel{padding:15px}
     #next-move-practice-123 .nm-panel h3,#next-move-practice-123 legend{font-size:23px;line-height:1.22;letter-spacing:-.015em;font-weight:700;margin:0 0 7px;padding:0;color:var(--ink)}
     #next-move-practice-123 .nm-panel p{margin:0;color:var(--muted);font-size:17px}
@@ -234,7 +235,7 @@ SOFTWARE.
           </div>
         </figure>
         <section class="nm-panel" aria-label="Driving decision">
-          <div data-observe><h3 data-observe-title>Watch the scene</h3><p data-observe-text></p></div>
+          <div data-observe><h3 data-observe-title>Watch the scene</h3><p id="nm123-observe-text" data-observe-text></p></div>
           <form data-form hidden>
             <fieldset>
               <legend>What should you do next?</legend>
@@ -245,7 +246,7 @@ SOFTWARE.
           <div class="nm-result" data-outcome hidden>
             <div class="nm-feedback" data-feedback aria-live="polite" aria-atomic="true">
               <span class="nm-feedback-icon" data-feedback-icon aria-hidden="true"></span>
-              <div><h3 data-feedback-title></h3><p data-feedback-text></p></div>
+              <div><h3 data-feedback-title></h3><p id="nm123-feedback-text" data-feedback-text></p></div>
               <div class="nm-confetti" data-confetti aria-hidden="true"></div>
             </div>
             <button class="nm-primary nm-wide cursor-interaction" type="button" data-retry>Try a different choice</button>
@@ -338,9 +339,9 @@ const originalScene = (() => {
   const passengerCabinReady = passengerCabin.decode().catch(() => {});
   const INTRO_DURATION=6200,PLAYBACK_RATE=1.15;
   const configs={
-    slow:{duration:4600,title:'You stopped. He ran past.',text:'The car comes to a stop while the child runs across its path. You left room for him to pass.',status:'Stopped · Child has passed',caption:'You stopped before the child reached your lane. He runs past in front of the stationary car.',summary:'Car stopped · Child crossed in front',description:'The car is stopped. The child has run from behind the parked SUV, across in front of the car, and is now on the left side of the scene.',tone:'good'},
-    wait:{duration:2800,title:'Paused: child directly ahead.',text:'The car kept moving as the child emerged. The scene freezes with him in the car’s path, before contact.',status:'Paused before contact · In front',caption:'You kept moving. The child is now directly in front of the car. The scene pauses before contact.',summary:'Still moving · Child in the forward path',description:'The car has continued forward. A clearly visible running child is directly ahead in its path. The scene is paused before contact.',tone:'review'},
-    steer:{duration:3000,title:'Paused: child at your side.',text:'The car swerved left while continuing forward. The child is now running toward its passenger side. The scene freezes before contact.',status:'Paused before contact · Passenger side',caption:'You swerved left. The child is now beside the passenger-side window, running toward the side of the car. The scene pauses before contact.',summary:'Swerve left · Child at the passenger side',description:'The car has swerved left while continuing forward. The running child is very close outside the passenger-side window at the right of the scene. The scene is paused before contact.',tone:'review'}
+    slow:{duration:4600,title:'You stopped. He ran past.',text:'You stopped when the ball rolled out, and the child ran safely past. A ball in the road can be the first sign a child is about to follow.',status:'Stopped · Child has passed',summary:'Car stopped · Child crossed in front',description:'The car is stopped. The child has run from behind the parked SUV, across in front of the car, and is now on the left side of the scene.',tone:'good'},
+    wait:{duration:2800,title:'Paused: child directly ahead.',text:'You kept moving, and the child ran directly into your path. Brake when you see the ball so you have room to stop.',status:'Paused before contact · In front',summary:'Still moving · Child in the forward path',description:'The car has continued forward. A clearly visible running child is directly ahead in its path. The scene is paused before contact.',tone:'review'},
+    steer:{duration:3000,title:'Paused: child at your side.',text:'You swerved left, but the child still came close to the passenger side. Braking to a controlled stop gives the child space to cross.',status:'Paused before contact · Passenger side',summary:'Swerve left · Child at the passenger side',description:'The car has swerved left while continuing forward. The running child is very close outside the passenger-side window at the right of the scene. The scene is paused before contact.',tone:'review'}
   };
 
   let ctx,introElapsed,branchElapsed,selectedAction;
@@ -823,26 +824,6 @@ function hedgeForwardDistance(stage, progress, choice, seconds) {
   return stoppedDistance + 0.94 * (timeSinceStop / pullDuration) ** 1.7;
 }
 
-function hedgeOutcomeCue(frame) {
-  const seconds = hedgeOutcomeSeconds(frame);
-  if (frame.choice === 1) {
-    if (seconds < hedgeRollBrakeTime) return ['Slowing down', 'You brake and slow to a crawl.'];
-    if (seconds < 2.45) return ['Still rolling', 'You keep creeping forward.'];
-    if (seconds < hedgeSedanRevealTime) return ['Still rolling', 'You roll across the stop line without stopping.'];
-    return ['Traffic from the left', 'The sedan comes into view from the left.'];
-  }
-  if (seconds < hedgeBrakeTime) return ['Braking', 'You brake as you approach the white line.'];
-  if (seconds < hedgeRestartTime) return ['Stopped', 'You are stopped at the white line.'];
-  if (frame.choice === 2) {
-    return seconds < hedgeSedanRevealTime
-      ? ['Pulling out', 'You pull straight out while the hedge still blocks your view.']
-      : ['Traffic from the left', 'The sedan comes into view as you pull out.'];
-  }
-  if (seconds < hedgeYieldTime) return ['Moving straight ahead', 'You ease straight ahead for a clearer view.'];
-  if (seconds < hedgeLookReturnTime) return ['Stopped · Looking left', 'You hold the car still and look left for traffic.'];
-  return ['Stopped · Yielding', 'You look ahead again and wait for the sedan to pass.'];
-}
-
 function drawHedgeExterior(ctx, distance) {
   const streetEdge = 256;
   const exteriorHeight = 450;
@@ -1004,25 +985,6 @@ const s4Ease = value => {
   return portion * portion * (3 - 2 * portion);
 };
 const s4Lerp = (from, to, amount) => from + (to - from) * amount;
-
-function scene4OutcomeCue(frame) {
-  const t = frame.progress;
-  if (frame.choice === 0) {
-    if (t < .3) return ['Waiting behind the line', 'The green light is on, but traffic is backed up beyond the intersection.'];
-    if (t < .62) return ['A space is opening', 'Wait until there’s enough space for your whole car.'];
-    return ['Crossing on green', 'There’s now room on the far side. You can clear the intersection.'];
-  }
-  if (frame.choice === 1) {
-    const forward = t / s4RightTiming;
-    if (forward < .54) return ['Following the car ahead', 'You enter the intersection as the queue moves a little.'];
-    if (forward < .68) return ['Stopped in the intersection', 'The queue stops again before you can clear the junction.'];
-    if (t < s4RedStart) return ['Your light turns yellow', 'Your car is already stuck in the intersection.'];
-    return ['Your light turns red', 'You look right. A car is approaching the lane you’re blocking.'];
-  }
-  return t < .57
-    ? ['Moving onto the crosswalk', 'You roll over the stop line even though the queue hasn’t cleared.']
-    : ['Stopped on the crosswalk', 'There’s still no room on the far side.'];
-}
 
 // The plate is registered to a 960×720 windshield view.
 const s4Width = 960;
@@ -1299,21 +1261,6 @@ const scene5Ready = Promise.all([scene5Road.decode(), scene5Car.decode(), scene5
 function scene5Smooth(value, start, end) {
   const progress = Math.max(0, Math.min(1, (value - start) / (end - start)));
   return progress * progress * (3 - 2 * progress);
-}
-
-function scene5OutcomeCue(frame) {
-  const { choice, progress } = frame;
-  if (choice === 0) {
-    const time = progress * scene5OutcomeTimes[0] / 1000 - scene5SignalPause;
-    if (time < .23) return ['Holding your lane', 'You signal right and check the mirror.'];
-    if (time < 1.07) return ['Looking over your shoulder', 'You turn your head right while holding your lane.'];
-    if (time < 1.85) return ['Blind spot occupied', 'The SUV is traveling beside you in the right lane.'];
-    if (time < 2.8) return ['Looking ahead', 'You turn your attention forward while holding your lane.'];
-    return ['Waiting for space', 'You stay in your lane and let the SUV pull ahead.'];
-  }
-  if (choice === 1 && progress < .28) return ['Mirror looks clear', 'You rely on the mirror to decide when to move right.'];
-  if (choice === 2 && progress < .22) return ['Speeding up', 'You accelerate before checking the space beside you.'];
-  return ['SUV beside you', 'Your passenger side closes in on the SUV as you edge across the lane line.'];
 }
 
 function scene5Windshield(ctx, left = 0) {
@@ -1710,7 +1657,7 @@ function drawScene5(ctx, frame) {
         duration: originalScene.introDuration,
         options: ['Brake to a controlled stop.', 'Keep moving without slowing.', 'Swerve left around the ball.'].map((label, choice) => {
           const result = originalScene.configs[choice];
-          return { choice, label, title:result.title, detail:result.text, ending:result.caption, time:originalScene.branchDurations[choice] };
+          return { choice, label, title:result.title, detail:result.text, time:originalScene.branchDurations[choice] };
         })
       },
       {
@@ -1720,22 +1667,22 @@ function drawScene5(ctx, frame) {
         decision: 'A shopping cart rolls into view from behind the SUV on your right.',
         duration: 3100,
         options: [
-          { choice: 1, label: 'Keep backing up slowly.', title: 'The cart is in your path', detail: 'Even at low speed, backing up takes away the space the shopper needs. Stop when the cart appears and wait for the shopper to clear.', ending: 'The scene freezes with the cart close behind the vehicle.', time: 2300 },
-          { choice: 0, label: 'Stop, check behind you and wait.', title: 'You gave the shopper room', detail: 'The cart was the first clue someone was crossing. You stopped before their path and can check behind you again before resuming.', ending: 'The vehicle stays stopped while the shopper and cart cross behind it.', time: 4100 },
-          { choice: 2, label: 'Angle left and keep reversing.', title: 'The shopper is still close', detail: 'Turning changes the path of your vehicle while the shopper is still beside it. Stop and check the space behind and around you before moving.', ending: 'The scene freezes with the shopper and cart close to the right rear side.', time: 2250 }
+          { choice: 1, label: 'Keep backing up slowly.', title: 'The cart is in your path', detail: 'You kept reversing until the cart was close behind you. Stop when you see the cart and wait for the shopper to clear.', time: 2300 },
+          { choice: 0, label: 'Stop, check behind you and wait.', title: 'You gave the shopper room', detail: 'You stopped and gave the shopper and cart room to cross. Check behind you again before backing up.', time: 4100 },
+          { choice: 2, label: 'Angle left and keep reversing.', title: 'The shopper is still close', detail: 'You angled left, but the shopper and cart stayed close to your right rear. Stop and check behind and around your car before moving.', time: 2250 }
         ]
       },
       {
         title: 'The hedge at the stop sign', view: 'View through the windshield', category: 'Scenario 3 · Neighborhood intersection',
-        draw: drawHedge, outcomeCue: hedgeOutcomeCue,
+        draw: drawHedge,
         intro: 'You’re approaching a stop sign. A tall hedge hides the cross street to your left.',
         observe: 'Look for the white stop line and notice how much of the cross street you can see from it.',
         decision: 'You’re about to reach the white stop line. The hedge still blocks your view to the left.',
         duration: hedgeApproachTime,
         options: [
-          { choice: 2, label: 'Stop at the line, then pull straight out.', title: 'The view was still blocked', detail: 'A full stop is the first step. Check for pedestrians, then ease forward just far enough to see cross traffic while staying out of its path.', ending: 'You stop at the line, then pull out. The scene freezes with the sedan crossing your path.', time: hedgeOutcomeTimes[2] },
-          { choice: 1, label: 'Slow down and roll through if it looks clear.', title: 'The hedge hid an approaching car', detail: 'Make a full stop before the white line. The space you can see from there is only part of the cross street.', ending: 'You slow down and roll past the line. The scene freezes as the sedan enters your path from the left.', time: hedgeOutcomeTimes[1] },
-          { choice: 0, label: 'Stop fully, then ease forward to check and yield.', title: 'You waited for a clear view', detail: 'You came to a full stop, eased forward for a better view, and waited short of the cross street until the sedan cleared.', ending: 'You stop at the line, ease forward to check, then wait while the sedan clears your path.', time: hedgeOutcomeTimes[0] }
+          { choice: 2, label: 'Stop at the line, then pull straight out.', title: 'The view was still blocked', detail: 'You stopped at the line, then pulled into the sedan’s path. After stopping, check for pedestrians and ease forward just far enough to see cross traffic.', time: hedgeOutcomeTimes[2] },
+          { choice: 1, label: 'Slow down and roll through if it looks clear.', title: 'The hedge hid an approaching car', detail: 'You rolled past the stop line, and a sedan entered your path from the left. Stop fully at the line and check for traffic the hedge hides.', time: hedgeOutcomeTimes[1] },
+          { choice: 0, label: 'Stop fully, then ease forward to check and yield.', title: 'You waited for a clear view', detail: 'You stopped at the line, eased forward for a better view, and let the sedan pass. Waiting short of the cross street kept you out of its path.', time: hedgeOutcomeTimes[0] }
         ]
       },
       {
@@ -1743,7 +1690,6 @@ function drawScene5(ctx, frame) {
   view: 'Driver’s view of a green signal, a marked crosswalk, and traffic backed up beyond the intersection',
   category: 'Scenario 4 · Signalized intersection',
   draw: drawScene4,
-  outcomeCue: scene4OutcomeCue,
   intro: 'You approach a green light. The line of cars on the other side is slowing.',
   observe: 'Look through the intersection. Is there enough room for your whole car on the far side?',
   decision: 'The light is green, but the queue leaves no room for your car beyond the intersection.',
@@ -1753,24 +1699,21 @@ function drawScene5(ctx, frame) {
       choice: 0,
       label: 'Wait behind the line until there’s room to clear the intersection.',
       title: 'You kept the intersection clear.',
-      detail: 'You stayed behind the stop line while the queue was backed up. When a full space opened and your light was still green, you went through.',
-      ending: 'Traffic moves ahead and opens a full space. With the light still green, you clear the intersection.',
+      detail: 'You waited behind the line until there was room for your whole car. With the light still green, you crossed without getting stuck.',
       time: scene4OutcomeMs[0]
     },
     {
       choice: 1,
       label: 'Follow the car ahead through the green light.',
       title: 'You’re stuck in the intersection.',
-      detail: 'The queue stopped again before your car could get through. Your light turned red while you were still in the path of cross traffic.',
-      ending: 'Your light turns red while you’re still in the intersection. You look right as a car approaches, and the scene freezes before contact.',
+      detail: 'Traffic stopped with your car still in the intersection, and cross traffic approached after your light turned red. Wait behind the line until there’s room to get all the way across.',
       time: scene4OutcomeMs[1]
     },
     {
       choice: 2,
       label: 'Pull onto the crosswalk and wait there for space.',
       title: 'You blocked the crosswalk.',
-      detail: 'The crosswalk is part of the space that needs to stay open. Wait behind the line until the far side has room for your entire car.',
-      ending: 'Your car stops on the crosswalk and the queue ahead is still backed up.',
+      detail: 'You pulled onto the crosswalk while traffic was still backed up. Keep it clear by waiting behind the line until your whole car can fit on the far side.',
       time: scene4OutcomeMs[2]
     }
   ]
@@ -1780,7 +1723,6 @@ function drawScene5(ctx, frame) {
   view: 'View from the driver seat',
   category: 'Scenario 5 · Lane changes',
   draw: drawScene5,
-  outcomeCue: scene5OutcomeCue,
   intro: 'You’re in the left lane on a divided road and want to move right.',
   observe: 'The right mirror looks clear. Think about what it leaves out.',
   decision: 'The right mirror looks clear. How will you check whether the lane beside you is open?',
@@ -1790,24 +1732,21 @@ function drawScene5(ctx, frame) {
       choice: 1,
       label: 'Move right based on the mirror.',
       title: 'The mirror missed a car',
-      detail: 'A car was alongside your rear door. The mirror left part of that space out of view.',
-      ending: 'The scene freezes as you start moving right with the other car alongside.',
+      detail: 'You started moving right while an SUV was beside you, out of the mirror’s view. Check over your shoulder before changing lanes.',
       time: scene5OutcomeTimes[1]
     },
     {
       choice: 0,
       label: 'Signal, check over your right shoulder, and wait if the lane is occupied.',
       title: 'You found the car in your blind spot',
-      detail: 'The shoulder check revealed the car. You held your lane while it passed and waited for space to open.',
-      ending: 'You stay in your lane and let the other car pass.',
+      detail: 'Your right shoulder check revealed the SUV. You held your lane while it passed and waited for a clear gap.',
       time: scene5OutcomeTimes[0]
     },
     {
       choice: 2,
       label: 'Speed up and move right before checking beside you.',
       title: 'The gap was still occupied',
-      detail: 'The other car was still beside you as you moved toward its lane. Check the blind spot before moving over.',
-      ending: 'The scene freezes before the two cars make contact.',
+      detail: 'You sped up, but the SUV was still alongside as you moved right. Check your blind spot and wait for a clear gap.',
       time: scene5OutcomeTimes[2]
     }
   ]
@@ -1829,18 +1768,14 @@ function drawScene5(ctx, frame) {
         ctx.imageSmoothingQuality = 'medium';
         scene.draw(ctx, frame);
       }
-      if (phase === 'outcome' && scene.outcomeCue) {
-        const [status, caption] = scene.outcomeCue(frame);
-        const stateElement = get('state');
-        const captionElement = get('caption');
-        if (stateElement.textContent !== status) stateElement.textContent = status;
-        if (captionElement.textContent !== caption) captionElement.textContent = caption;
-      }
     }
 
-    function present(status, caption, step) {
+    function present(status, caption, step, descriptionId = 'nm123-caption') {
       get('state').textContent = status;
-      get('caption').textContent = caption;
+      const captionElement = get('caption');
+      captionElement.textContent = caption;
+      captionElement.hidden = !caption;
+      canvas.setAttribute('aria-describedby', descriptionId);
       steps.forEach((element, index) => {
         if (index === step) element.setAttribute('aria-current','step');
         else element.removeAttribute('aria-current');
@@ -1937,7 +1872,7 @@ function drawScene5(ctx, frame) {
       get('skip').hidden = true;
       setPanel('outcome');
       celebrateChoice(safe);
-      present(safe ? 'Outcome complete' : 'Scene frozen',branch.ending,2);
+      present(safe ? 'Outcome complete' : 'Scene frozen', '', 2, 'nm123-feedback-text');
       draw();
     }
 
@@ -1990,7 +1925,7 @@ function drawScene5(ctx, frame) {
       get('skip').textContent = 'Skip to feedback';
       get('skip').hidden = false;
       setPanel('observe');
-      present('Outcome playing',scenes[sceneIndex].decision,2);
+      present('Outcome playing', '', 2, 'nm123-observe-text');
       animate(branch.time,outcome);
     }
 
